@@ -90,6 +90,7 @@ export default function PortalFrame({
             <span className="block text-[0.9375rem] text-white/75">{ROLE_WORD[role]}</span>
           </p>
           <Link href="/auth/set-password" className="block text-[1rem] text-white/85 underline underline-offset-4 hover:text-white">Change password</Link>
+          <Link href="/" className="block text-[1rem] text-white/85 underline underline-offset-4 hover:text-white">School website</Link>
           <form action={logout}>
             <button type="submit" className="w-full min-h-[2.75rem] px-4 text-[1.0625rem] font-semibold text-white border-2 border-white/60 rounded-md hover:bg-white hover:text-navy transition-colors">
               Sign out

@@ -36,6 +36,7 @@ export default function NavLinks({ items, inline = true }: { items: NavItem[]; i
             </Link>
           ))}
           <Link href="/auth/set-password" className="px-4 py-3 text-[1.0625rem] font-semibold text-white/80 hover:text-white">Change password</Link>
+          <Link href="/" className="px-4 py-3 text-[1.0625rem] font-semibold text-white/80 hover:text-white">School website</Link>
           <form action={logout} className="ml-2">
             <button type="submit" className="min-h-[2.75rem] px-5 text-[1.0625rem] font-semibold text-white border-2 border-white/60 rounded-md hover:bg-white hover:text-navy transition-colors">
               Sign out
@@ -67,6 +68,7 @@ export default function NavLinks({ items, inline = true }: { items: NavItem[]; i
               </Link>
             ))}
             <Link href="/auth/set-password" className="py-4 text-[1.25rem] font-semibold text-white border-b border-white/10">Change password</Link>
+            <Link href="/" className="py-4 text-[1.25rem] font-semibold text-white border-b border-white/10">School website</Link>
             <form action={logout} className="py-4">
               <button type="submit" className="w-full min-h-[3.25rem] text-[1.125rem] font-semibold text-white border-2 border-white/60 rounded-md">
                 Sign out

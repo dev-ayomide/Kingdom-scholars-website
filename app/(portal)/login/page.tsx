@@ -35,6 +35,9 @@ export default function LoginPage({ searchParams }: { searchParams: { next?: str
           <p className="ks-hint mt-5">
             First time here? Use the button in the welcome email from the school to choose a password.
           </p>
+          <p className="mt-5">
+            <Link href="/" className="ks-link">Back to the school website</Link>
+          </p>
         </div>
       </section>
     </PlainFrame>

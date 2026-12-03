@@ -36,5 +36,7 @@ export async function login(_prev: ActionState, formData: FormData): Promise<Act
 export async function logout() {
   const supabase = createClient()
   await supabase.auth.signOut()
-  redirect('/login')
+  // Back to the school's main website, not the sign-in page: most parents
+  // arrive from the website and want to return there.
+  redirect('/')
 }
