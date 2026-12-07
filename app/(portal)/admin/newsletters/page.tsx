@@ -29,7 +29,7 @@ export default async function NewslettersPage() {
     <PortalFrame role={profile.role} name={profile.full_name}>
       <PageHeader
         title="Newsletters"
-        intro="Upload one PDF for each class. Only parents with a child in that class can see it."
+        intro="Write the email, attach the PDF and send it to one class. Only parents with a child in that class can see it."
       />
       <Container className="py-8 space-y-8">
         {error ? (
@@ -38,7 +38,7 @@ export default async function NewslettersPage() {
           </Notice>
         ) : (
           <>
-            <Section id="upload" title="Upload a newsletter">
+            <Section id="upload" title="Write a newsletter">
               <NewsletterUpload classes={classes ?? []} sessions={sessionOptions()} defaultSession={currentSession()} />
             </Section>
             <Section id="list" title="Uploaded newsletters">

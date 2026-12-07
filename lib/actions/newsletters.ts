@@ -3,19 +3,22 @@
 import { requireRole } from '@/lib/auth'
 import { listAuthUsers } from '@/lib/accounts'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { newsletterMail, sendMails } from '@/lib/email'
+import { newsletterMail, sendWithAttachment } from '@/lib/email'
 import { reportPath, SESSION_RE } from '@/lib/pdf'
-import { sessionLabel, termName, titleCase } from '@/lib/format'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-// Called after the browser has uploaded the PDF. Saves it, then (if asked)
-// emails every parent with a child in that class, once each.
+// Called after the browser has uploaded the PDF. With testTo, emails only that
+// address and saves nothing. Otherwise saves it for the class and (if asked)
+// emails every parent with a child in that class, once each, PDF attached.
 export async function publishNewsletter(input: {
   classId: string
   session: string
   term: number
   notify: boolean
+  subject: string
+  message: string
+  testTo?: string
 }): Promise<{ ok?: string; error?: string }> {
   const { supabase } = await requireRole(['admin'])
   const { classId, session, term, notify } = input
@@ -24,10 +27,31 @@ export async function publishNewsletter(input: {
   }
 
   // Same {id}/{session}-T{term}.pdf layout as report sheets.
-  const path = reportPath(classId, session, term)
+  const testTo = input.testTo?.trim()
+  const subject = input.subject.trim()
+  if ((notify || testTo) && !subject) return { error: 'Please type a subject for the email.' }
+  if (testTo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(testTo)) return { error: 'That test email address does not look right.' }
+  const path = testTo ? `${classId}/test.pdf` : reportPath(classId, session, term)
   const fileName = path.split('/')[1]
   const { data: files } = await supabase.storage.from('newsletters').list(classId, { search: fileName, limit: 5 })
   if (!files?.some((f) => f.name === fileName)) return { error: 'The file did not upload. Please try again.' }
+
+  const attach = async () => {
+    const { data } = await supabase.storage.from('newsletters').download(path)
+    return data
+      ? { filename: `Newsletter-${session}-Term${term}.pdf`, content: Buffer.from(await data.arrayBuffer()) }
+      : null
+  }
+
+  if (testTo) {
+    const file = await attach()
+    if (!file) return { error: 'We could not attach the file. Please try again.' }
+    const { sent, blocked } = await sendWithAttachment([newsletterMail(testTo, 'Parent', subject, input.message)], file)
+    await supabase.storage.from('newsletters').remove([path])
+    return sent
+      ? { ok: `Test sent to ${testTo} only. No parent was emailed.` }
+      : { error: blocked ?? 'The test email could not be sent.' }
+  }
 
   const { error } = await supabase
     .from('newsletters')
@@ -36,10 +60,7 @@ export async function publishNewsletter(input: {
   if (!notify) return { ok: 'Saved. No emails were sent.' }
 
   const service = createAdminClient()
-  const [{ data: cls }, { data: students }] = await Promise.all([
-    service.from('classes').select('name').eq('id', classId).single<{ name: string }>(),
-    service.from('students').select('id').eq('class_id', classId),
-  ])
+  const { data: students } = await service.from('students').select('id').eq('class_id', classId)
   const { data: links } = await service
     .from('parent_students')
     .select('parent_id')
@@ -52,14 +73,14 @@ export async function publishNewsletter(input: {
     listAuthUsers(),
   ])
   const emailOf = new Map(users.map((u) => [u.id, u.email]))
-  const className = titleCase(cls?.name ?? 'your child’s class')
-  const label = `${termName(term)}, ${sessionLabel(session)}`
   const mails = (parents ?? []).flatMap((p) => {
     const to = emailOf.get(p.id as string)
-    return to ? [newsletterMail(to, p.full_name as string, className, label)] : []
+    return to ? [newsletterMail(to, p.full_name as string, subject, input.message)] : []
   })
 
-  const { sent, failed, blocked } = await sendMails(mails)
+  const file = await attach()
+  if (!file) return { error: 'Saved, but we could not attach the file, so no emails were sent.' }
+  const { sent, failed, blocked } = await sendWithAttachment(mails, file)
   if (blocked) return { error: `Saved, but ${blocked}` }
   if (failed.length) return { error: `Saved. ${sent} emailed, but ${failed.length} could not be sent. The daily email limit may have been reached.` }
   return { ok: `Saved. ${sent} parent${sent === 1 ? ' was' : 's were'} emailed.` }

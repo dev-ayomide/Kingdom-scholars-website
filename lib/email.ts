@@ -96,18 +96,59 @@ export function reportsReadyMail(
   }
 }
 
-export function newsletterMail(to: string, parentName: string, className: string, label: string): Mail {
+// Keeps only simple formatting tags, with every attribute removed.
+export function cleanHtml(html: string) {
+  return html
+    .split(/(<[^>]*>)/)
+    .map((part, i) => {
+      if (i % 2 === 0) return part.replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      const tag = /^<(\/?)(b|strong|i|em|u|p|div|br|ul|ol|li|h2|h3)(?=[\s/>])/i.exec(part)
+      return tag ? `<${tag[1]}${tag[2].toLowerCase()}>` : ''
+    })
+    .join('')
+}
+
+export function newsletterMail(to: string, parentName: string, subject: string, message: string): Mail {
   return {
     to,
-    subject: `${className} newsletter is ready`,
+    subject,
     html: layout(
-      'Newsletter ready',
+      subject,
       `<p>Hello ${esc(parentName)},</p>
-       <p>The newsletter for <strong>${esc(className)}</strong> (${esc(label)}) is ready.</p>
-       <p>Sign in to the parent portal to download it.</p>
+       ${cleanHtml(message)}
+       <p style="margin-top:24px;">The newsletter is attached. You can also download it from the parent portal.</p>
        ${button(`${siteUrl()}/portal`, 'Open the parent portal')}`
     ),
   }
+}
+
+// The batch API cannot carry attachments, so these go one at a time, slowly
+// enough to stay under Resend's rate limit.
+export async function sendWithAttachment(
+  mails: Mail[],
+  attachment: { filename: string; content: Buffer }
+): Promise<{ sent: number; failed: string[]; blocked?: string }> {
+  if (isLocalSite() && mails.length > LOCAL_BATCH_LIMIT) {
+    return { sent: 0, failed: [], blocked: 'no emails were sent, because the website address in the settings is a test address.' }
+  }
+  if (!process.env.RESEND_API_KEY) return { sent: 0, failed: mails.map((m) => m.to) }
+  const resend = new Resend(process.env.RESEND_API_KEY)
+  let sent = 0
+  const failed: string[] = []
+  for (const m of mails) {
+    try {
+      const { error } = await resend.emails.send({ from: FROM, to: [m.to], subject: m.subject, html: m.html, attachments: [attachment] })
+      if (error) {
+        console.error('Resend send error:', error)
+        failed.push(m.to)
+      } else sent++
+    } catch (err) {
+      console.error('Resend send exception:', err)
+      failed.push(m.to)
+    }
+    await new Promise((r) => setTimeout(r, 600))
+  }
+  return { sent, failed }
 }
 
 // Sends in batches of 100 (Resend's batch limit). Never throws.
