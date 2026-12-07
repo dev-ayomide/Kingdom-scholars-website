@@ -20,6 +20,7 @@ const NAV: Record<UserRole, NavItem[]> = {
   admin: [
     { label: 'Home', href: '/admin', icon: 'home' },
     { label: 'Report sheets', href: '/teacher', icon: 'report' },
+    { label: 'Newsletters', href: '/admin/newsletters', icon: 'report' },
     { label: 'Children', href: '/admin/students', icon: 'book' },
     { label: 'Parents', href: '/admin/parents', icon: 'users' },
     { label: 'Staff', href: '/admin/staff', icon: 'staff' },

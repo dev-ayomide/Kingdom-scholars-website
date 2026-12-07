@@ -24,13 +24,19 @@ interface ChildRow {
 export default async function ParentPage() {
   // Row-level security limits this to the parent's own children. Fetched at the
   // same time as the role check, so the page needs only one wait.
-  const [{ profile }, { data }] = await Promise.all([
+  const [{ profile }, { data }, { data: letterData }] = await Promise.all([
     requireRole(['parent']),
     createClient()
       .from('students')
       .select('id, full_name, admission_no, classes(name), reports(id, term, session, created_at)')
       .order('full_name'),
+    // Row-level security returns only the newsletters of their children's classes.
+    createClient()
+      .from('newsletters')
+      .select('id, term, session, classes(name)')
+      .order('created_at', { ascending: false }),
   ])
+  const letters = (letterData ?? []) as unknown as { id: string; term: number; session: string; classes: { name: string } | null }[]
   const children = (data ?? []) as unknown as ChildRow[]
 
   return (
@@ -91,6 +97,27 @@ export default async function ParentPage() {
               </article>
             )
           })
+        )}
+
+        {letters.length > 0 && (
+          <article className="ks-panel overflow-hidden" aria-labelledby="newsletters-h">
+            <div className="px-5 sm:px-7 py-5 border-b border-[#E3E7EC] bg-[#F7F8FA]">
+              <h2 id="newsletters-h">Newsletters</h2>
+            </div>
+            <ul className="divide-y divide-[#E3E7EC]">
+              {letters.map((n) => (
+                <li key={n.id} className="flex flex-wrap items-center justify-between gap-4 px-5 sm:px-7 py-4">
+                  <div>
+                    <p className="font-bold text-[1.1875rem] leading-snug">{titleCase(n.classes?.name ?? '')}</p>
+                    <p className="ks-muted">{termName(n.term)}, {sessionLabel(n.session)}</p>
+                  </div>
+                  <a href={`/api/newsletters/${n.id}/download`} className="ks-btn ks-btn-primary w-full sm:w-auto">
+                    <DownloadIcon /> Download PDF
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </article>
         )}
       </Container>
     </PortalFrame>

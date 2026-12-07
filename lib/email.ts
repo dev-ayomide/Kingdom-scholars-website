@@ -96,6 +96,20 @@ export function reportsReadyMail(
   }
 }
 
+export function newsletterMail(to: string, parentName: string, className: string, label: string): Mail {
+  return {
+    to,
+    subject: `${className} newsletter is ready`,
+    html: layout(
+      'Newsletter ready',
+      `<p>Hello ${esc(parentName)},</p>
+       <p>The newsletter for <strong>${esc(className)}</strong> (${esc(label)}) is ready.</p>
+       <p>Sign in to the parent portal to download it.</p>
+       ${button(`${siteUrl()}/portal`, 'Open the parent portal')}`
+    ),
+  }
+}
+
 // Sends in batches of 100 (Resend's batch limit). Never throws.
 export async function sendMails(
   mails: Mail[]

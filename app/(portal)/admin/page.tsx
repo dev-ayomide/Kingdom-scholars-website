@@ -24,6 +24,10 @@ export default async function AdminHome() {
       text: 'Add the PDF report sheets for a term, one at a time or many together.',
     },
     {
+      href: '/admin/newsletters', Icon: MailIcon, title: 'Send a class newsletter',
+      text: 'Upload the newsletter for one class and email that class’s parents.',
+    },
+    {
       href: '/admin/parents#welcome', Icon: MailIcon, title: 'Send welcome emails',
       text: c.waiting === 0
         ? 'Everyone has signed in, so no emails are needed.'
